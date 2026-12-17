@@ -62,9 +62,9 @@ def nordic(base, key, zone, days):
             for x in get(f"{base}/api/v1/prices/{y}/{m}-{dd}_{zone}.json", tries=1):
                 pts.append([iso(x["time_start"]), iso(x["time_end"]), round(x[key] * 100, 4)])
         except urllib.error.HTTPError as e:
-            if d == days[0]:
+            if d == days[1]:
                 raise
-            print(f"  {d}: {e.code} (morgondagen inte klar)")
+            print(f"  {d}: {e.code} (saknas, t.ex. morgondagen inte klar)")
     return pts
 
 
@@ -91,6 +91,8 @@ def src_ec(z, days):
     if isinstance(j.get("data"), list):
         for r in j["data"]:
             v = r.get("values", r.get("value"))
+            if isinstance(v, dict):
+                v = v.get("day_ahead_price", next((x for x in v.values() if isinstance(x, (int, float))), None))
             if isinstance(v, list):
                 v = next((x for x in v if isinstance(x, (int, float))), None)
             if not isinstance(v, (int, float)):
@@ -121,7 +123,7 @@ def main():
             continue
         tz = ZoneInfo(TZ.get(z, "Europe/Stockholm"))
         now = dt.datetime.now(tz)
-        days = [now.date().isoformat(), (now.date() + dt.timedelta(days=1)).isoformat()]
+        days = [(now.date() + dt.timedelta(days=k)).isoformat() for k in (-1, 0, 1)]  # igår, idag, imorgon
         name, fn = SRC[kind]
         print(f"{z} via {name}")
         try:

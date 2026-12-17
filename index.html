@@ -26,11 +26,11 @@ main{max-width:760px;margin:0 auto;padding:12px 18px 28px}
 </head>
 <body>
 <style>
-header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
-#zoneBtn{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
+header{display:flex;align-items:center;gap:8px;padding:6px 0 2px}
+.pill{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
 #zoneBtn b{font-weight:650;white-space:nowrap}
-#zoneBtn span{white-space:nowrap}
-#zoneBtn span{color:var(--dim)}
+#zoneBtn span{white-space:nowrap;color:var(--dim)}
+#gearBtn{width:44px;justify-content:center;padding:0;font-size:20px}
 #clock{margin-left:auto;font-size:22px;font-weight:600}
 .hero{padding:22px 0 8px}
 .hero .lbl{color:var(--dim);font-size:15px}
@@ -41,7 +41,8 @@ header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
 </style>
 <main>
 <header>
-  <button id="zoneBtn" aria-label="Byt elområde och inställningar"><b id="zoneName">SE3</b><span id="zoneLand">Sverige</span><span aria-hidden="true">▾</span></button>
+  <button id="zoneBtn" class="pill" aria-label="Välj elområde på kartan"><b id="zoneName">SE3</b><span id="zoneLand">Sverige</span><span aria-hidden="true">▾</span></button>
+  <button id="gearBtn" class="pill" aria-label="Inställningar">⚙︎</button>
   <div id="clock" class="num">--:--</div>
 </header>
 
@@ -52,15 +53,18 @@ header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
 </section>
 
 <style>
-.chart{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 10px;margin-top:14px}
-.chart .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--dim);min-height:22px}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px 10px;margin-top:14px}
+.chart .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--dim);min-height:36px}
 .chart .top b{color:var(--ink);font-weight:600}
+#view{background:#22252b;border:1px solid var(--line);border-radius:10px;padding:6px 30px 6px 10px;min-height:36px;font-size:15px;font-weight:600;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9aa0aa 50%),linear-gradient(135deg,#9aa0aa 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 #bars{position:relative;display:flex;gap:2px;height:180px;margin-top:10px}
 #bars .c{flex:1;position:relative;cursor:pointer;border-radius:4px}
 #bars .c i{position:absolute;left:0;right:0;border-radius:3px;opacity:.9}
+#bars .c.past i{opacity:.32}
 #bars .c.now i{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
-#bars .c.sel{background:#ffffff10}
+#bars .c.sel{background:#ffffff14}
 #bars .c.day::before{content:"";position:absolute;left:-2px;top:-6px;bottom:0;border-left:1px dashed #ffffff40}
+#bars .empty{margin:auto;color:var(--dim);text-align:center;padding:0 20px}
 #zero{position:absolute;left:0;right:0;border-top:1px solid #ffffff30;pointer-events:none}
 #axis{display:flex;gap:2px;margin-top:6px;font-size:12px;color:var(--dim)}
 #axis span{flex:1;text-align:left;white-space:nowrap;overflow:visible}
@@ -68,10 +72,18 @@ header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style>
 <section class="chart">
-  <div class="top"><span id="chartTitle">Kommande timmar</span><span id="pick"></span></div>
+  <div class="top">
+    <select id="view" aria-label="Visa period">
+      <option value="next">Kommande timmar</option>
+      <option value="today">Idag</option>
+      <option value="tomorrow">Imorgon</option>
+      <option value="yday">Igår</option>
+    </select>
+    <span id="pick"></span>
+  </div>
   <div id="bars" role="list"></div>
   <div id="axis" aria-hidden="true"></div>
-  <div class="legend"><span><i style="background:var(--g)"></i>Billigt</span><span><i style="background:var(--y)"></i>Mellan</span><span><i style="background:var(--r)"></i>Dyrt</span><span>Färg jämför med närmaste dygnet</span></div>
+  <div class="legend"><span><i style="background:var(--g)"></i>Billigt</span><span><i style="background:var(--y)"></i>Mellan</span><span><i style="background:var(--r)"></i>Dyrt</span><span id="legNote">Färg jämför med närmaste dygnet</span></div>
 </section>
 
 <style>
@@ -86,7 +98,7 @@ header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
 <section class="grid">
   <div class="card"><h2>Billigaste timmarna</h2><div id="cheap"></div></div>
   <div class="card"><h2>Bästa 3 timmar i rad</h2><div id="block"></div><div class="muted" style="font-size:13px;margin-top:6px">Bra för tvätt, disk och laddning</div></div>
-  <div class="card"><h2>Dygnet</h2><div id="days"></div></div>
+  <div class="card"><h2>Dygnen</h2><div id="days"></div></div>
 </section>
 
 <style>
@@ -100,15 +112,15 @@ footer a{color:var(--dim)}
 <footer>
   <div id="note"></div>
   <div>Källa: <span id="srcName">–</span> · Uppdaterad <span id="upd" class="num">–</span></div>
-  <div>Priser för SE från <a href="https://www.elprisetjustnu.se">Elpriset just nu.se</a>, NO från <a href="https://www.hvakosterstrommen.no">hvakosterstrommen.no</a>, DK från <a href="https://www.energidataservice.dk">Energi Data Service</a> (Energinet, CC BY 4.0), övriga från <a href="https://www.energy-charts.info">Energy-Charts</a> (Fraunhofer ISE).</div>
+  <div>Priser för SE från <a href="https://www.elprisetjustnu.se">Elpriset just nu.se</a>, NO från <a href="https://www.hvakosterstrommen.no">hvakosterstrommen.no</a>, DK från <a href="https://www.energidataservice.dk">Energi Data Service</a> (Energinet, CC BY 4.0), övriga från <a href="https://www.energy-charts.info">Energy-Charts</a> (Fraunhofer ISE). Karta: Natural Earth.</div>
   <button id="wake" class="btn" style="margin-top:10px">Håll skärmen tänd</button>
 </footer>
 </main>
 
 <style>
-dialog{background:#15171b;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog{background:#15171b;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px)}
 dialog::backdrop{background:#000a}
-.dlg{padding:18px 18px 16px;overflow:auto;max-height:calc(100dvh - 40px)}
+.dlg{padding:18px 18px 16px;overflow:auto;max-height:calc(100dvh - 32px)}
 .dlg h2{margin:0 0 12px;font-size:22px}
 .dlg h3{margin:18px 0 6px;font-size:15px;color:var(--dim);font-weight:600}
 .dlg select,.dlg input[type=number]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px}
@@ -122,7 +134,33 @@ dialog::backdrop{background:#000a}
 .help{font-size:13px;color:var(--dim);margin-top:6px}
 .acts{display:flex;gap:10px;justify-content:space-between;margin-top:18px}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+/* karta */
+#mapDlg{width:min(620px,calc(100vw - 16px))}
+#mapDlg .dlg{padding:14px 12px 12px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 8px}
+.mhead h2{margin:0}
+#mapWrap{position:relative;border-radius:16px;overflow:hidden;background:#0b1622}
+#map{display:block;width:100%;height:auto;touch-action:manipulation}
+#map .land{fill:#23272e;stroke:#0b1622;stroke-width:.6}
+#map .on{fill:#343a44;cursor:pointer}
+#map .on:hover{fill:#3e4550}
+#map .cur{fill:#3d4b66}
+#map .pin{cursor:pointer}
+#map .pin rect{stroke:#0b1622;stroke-width:1.5}
+#map .pin.sel rect{stroke:#fff;stroke-width:2.5}
+#map .pin text{font:700 11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;fill:#0e0f12;pointer-events:none}
+#map .pin text.p{font-weight:600;font-size:10px}
+#mapMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);text-align:center;padding:20px}
+.mfoot{font-size:13px;color:var(--dim);margin:8px 4px 0}
 </style>
+<dialog id="mapDlg">
+  <div class="dlg">
+    <div class="mhead"><h2>Välj elområde</h2><button class="ghost" id="mapClose">Stäng</button></div>
+    <div id="mapWrap"><svg id="map" viewBox="0 0 600 700" role="img" aria-label="Karta över elområden"></svg><div id="mapMsg">Laddar karta…</div></div>
+    <div class="mfoot">Tryck på ett land eller en etikett. Siffran är spotpriset nu i landets valuta, utan moms. Färgen jämför områdena med varandra.</div>
+  </div>
+</dialog>
+
 <dialog id="dlg">
   <form class="dlg" id="form" method="dialog">
     <h2>Inställningar</h2>
@@ -165,13 +203,15 @@ dialog::backdrop{background:#000a}
 
 <script>
 {
+// [kod, land, namn, lon, lat, etikettförskjutning x, y]
 const ZONES=[
- ['SE1','Sverige','Luleå'],['SE2','Sverige','Sundsvall'],['SE3','Sverige','Stockholm'],['SE4','Sverige','Malmö'],
- ['NO1','Norge','Oslo'],['NO2','Norge','Kristiansand'],['NO3','Norge','Trondheim'],['NO4','Norge','Tromsø'],['NO5','Norge','Bergen'],
- ['DK1','Danmark','Västra'],['DK2','Danmark','Östra'],
- ['FI','Finland',''],['DE-LU','Tyskland',''],['NL','Nederländerna',''],['BE','Belgien',''],
- ['AT','Österrike',''],['FR','Frankrike',''],['ES','Spanien','']];
-// valuta, enhet, moms, tidszon, standard energiskatt (minsta enhet/kWh exkl. moms)
+ ['SE1','Sverige','Luleå',20.6,66.8,0,0],['SE2','Sverige','Sundsvall',16.2,63.4,0,0],['SE3','Sverige','Stockholm',15.4,59.4,0,0],['SE4','Sverige','Malmö',14.0,56.3,20,-6],
+ ['NO1','Norge','Oslo',10.9,60.6,4,-4],['NO2','Norge','Kristiansand',7.6,58.8,-4,6],['NO3','Norge','Trondheim',11.2,64.0,-6,0],['NO4','Norge','Tromsø',17.5,69.2,-10,-4],['NO5','Norge','Bergen',6.0,61.3,-14,-4],
+ ['DK1','Danmark','Västra',8.9,56.2,-18,0],['DK2','Danmark','Östra',12.1,55.4,4,14],
+ ['FI','Finland','',26.0,62.8,0,0],['DE-LU','Tyskland','',10.3,51.0,0,0],['NL','Nederländerna','',5.6,52.5,-10,-6],['BE','Belgien','',4.4,50.6,-14,8],
+ ['AT','Österrike','',14.6,47.6,0,0],['FR','Frankrike','',2.5,46.6,0,0],['ES','Spanien','',-3.7,40.2,0,0]];
+// ISO-nummer i kartdatan -> land
+const ISO={752:'Sverige',578:'Norge',208:'Danmark',246:'Finland',276:'Tyskland',442:'Tyskland',528:'Nederländerna',56:'Belgien',40:'Österrike',250:'Frankrike',724:'Spanien'};
 const LAND={
  Sverige:{cur:'SEK',u:'öre',vat:25,tz:'Europe/Stockholm',thr:5},
  Norge:{cur:'NOK',u:'øre',vat:25,tz:'Europe/Oslo',thr:5},
@@ -183,11 +223,12 @@ const LAND={
  Österrike:{cur:'EUR',u:'ct',vat:20,tz:'Europe/Vienna',thr:.5},
  Frankrike:{cur:'EUR',u:'c',vat:20,tz:'Europe/Paris',thr:.5},
  Spanien:{cur:'EUR',u:'cts',vat:21,tz:'Europe/Madrid',thr:.5}};
-// ungefärliga kurser, används bara om en nordisk källa är nere
+// ungefärliga kurser, används bara för reservkällan och för färgerna på kartan
 const EUR_RATE={SEK:11.0,NOK:11.7,DKK:7.46,EUR:1};
 const $=id=>document.getElementById(id);
 const zone=z=>ZONES.find(x=>x[0]===z)||ZONES[2];
 const land=z=>LAND[zone(z)[1]];
+const DAY=86400000;
 
 function seTax(){return Date.now()>=Date.parse('2027-01-01T00:00:00+01:00')?39.2:36.0}
 function defCosts(z){const L=land(z);return{markup:0,grid:0,tax:zone(z)[1]==='Sverige'?seTax():0,vat:z==='NO4'?0:L.vat}}
@@ -195,6 +236,8 @@ function defCosts(z){const L=land(z);return{markup:0,grid:0,tax:zone(z)[1]==='Sv
 let S;
 try{S=JSON.parse(localStorage.getItem('elpris:set'))}catch(e){}
 if(!S||!S.zone)S={zone:'SE3',mode:'spotvat',costs:{}};
+if(!S.costs)S.costs={};
+if(!S.view)S.view='next';
 function costs(){return Object.assign(defCosts(S.zone),S.costs[S.zone]||{})}
 function saveS(){try{localStorage.setItem('elpris:set',JSON.stringify(S))}catch(e){}}
 
@@ -217,38 +260,10 @@ async function fromNordic(base,key,z,days){
     try{
       const a=await getJSON(`${base}/api/v1/prices/${y}/${m}-${dd}_${z}.json`);
       for(const x of a)out.push({t:Date.parse(x.time_start),e:Date.parse(x.time_end),p:x[key]*100});
-    }catch(e){if(d===days[0])throw e}
+    }catch(e){if(d===days[1])throw e}
   }
   return out;
 }
-const SRC={
-  se:{name:'Elpriset just nu.se',get:(z,d)=>fromNordic('https://www.elprisetjustnu.se','SEK_per_kWh',z,d)},
-  no:{name:'hvakosterstrommen.no',get:(z,d)=>fromNordic('https://www.hvakosterstrommen.no','NOK_per_kWh',z,d)},
-  dk:{name:'Energi Data Service',async get(z,d){
-    const end=new Date(Date.parse(d[d.length-1]+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-    const url=`https://api.energidataservice.dk/dataset/DayAheadPrices?start=${d[0]}&end=${end}&filter=${encodeURIComponent(JSON.stringify({PriceArea:[z]}))}&sort=TimeUTC%20asc&limit=500`;
-    const j=await getJSON(url);
-    const recs=(j.records||[]).filter(r=>r.DayAheadPriceDKK!=null);
-    const pts=recs.map(r=>({t:Date.parse(r.TimeUTC+(/[zZ+]/.test(r.TimeUTC.slice(10))?'':'Z')),p:r.DayAheadPriceDKK/10}));
-    return withEnds(pts);
-  }},
-  ec:{name:'Energy-Charts',async get(z,d,cur){
-    const j=await getJSON(`https://api.energy-charts.info/v2/price?bzn=${encodeURIComponent(z)}&start=${d[0]}&end=${d[d.length-1]}`);
-    const rate=EUR_RATE[cur]||1, pts=[];
-    if(Array.isArray(j.data)){
-      for(const r of j.data){
-        let v=Array.isArray(r.values)?r.values.find(x=>typeof x==='number'):(typeof r.values==='number'?r.values:r.value);
-        if(typeof v!=='number')continue;
-        let t=r.timestamp; t=typeof t==='number'?(t<1e12?t*1000:t):Date.parse(t);
-        pts.push({t,p:v/10*rate});
-      }
-    }else if(Array.isArray(j.unix_seconds)){
-      j.unix_seconds.forEach((s,i)=>{const v=j.price[i];if(typeof v==='number')pts.push({t:s*1000,p:v/10*rate})});
-    }
-    if(!pts.length)throw new Error('Inga priser i svaret');
-    return withEnds(pts,(j.interval_minutes||0)*60000);
-  }}
-};
 function withEnds(pts,step){
   pts.sort((a,b)=>a.t-b.t);
   for(let i=0;i<pts.length;i++){
@@ -257,6 +272,40 @@ function withEnds(pts,step){
   }
   return pts;
 }
+const SRC={
+  // Priser som GitHub Actions hämtar varje timme (data/<zon>.json på samma webbplats)
+  local:{name:'',async get(z,d){
+    const j=await getJSON(`data/${encodeURIComponent(z)}.json?t=${Math.floor(Date.now()/300000)}`);
+    const pts=(j.pts||[]).map(a=>({t:a[0],e:a[1],p:a[2]}));
+    const now=Date.now(),L=land(z);
+    if(!pts.some(p=>p.t<=now&&now<p.e))throw new Error('Sparade priser är gamla');
+    pts.src=j.src;pts.complete=pts.some(p=>ymd(p.t,L.tz)===d[2])||hourNum(now,L.tz)<14;
+    return pts;
+  }},
+  se:{name:'Elpriset just nu.se',get:(z,d)=>fromNordic('https://www.elprisetjustnu.se','SEK_per_kWh',z,d)},
+  no:{name:'hvakosterstrommen.no',get:(z,d)=>fromNordic('https://www.hvakosterstrommen.no','NOK_per_kWh',z,d)},
+  dk:{name:'Energi Data Service',async get(z,d){
+    const end=new Date(Date.parse(d[2]+'T12:00:00Z')+DAY).toISOString().slice(0,10);
+    const url=`https://api.energidataservice.dk/dataset/DayAheadPrices?start=${d[0]}&end=${end}&filter=${encodeURIComponent(JSON.stringify({PriceArea:[z]}))}&sort=TimeUTC%20asc&limit=500`;
+    const j=await getJSON(url);
+    const pts=(j.records||[]).filter(r=>r.DayAheadPriceDKK!=null).map(r=>({t:Date.parse(r.TimeUTC+(/[zZ+]/.test(r.TimeUTC.slice(10))?'':'Z')),p:r.DayAheadPriceDKK/10}));
+    return withEnds(pts);
+  }},
+  ec:{name:'Energy-Charts',async get(z,d,cur){
+    const j=await getJSON(`https://api.energy-charts.info/v2/price?bzn=${encodeURIComponent(z)}&start=${d[0]}&end=${d[2]}`);
+    const rate=EUR_RATE[cur]||1, pts=[];
+    for(const r of j.data||[]){
+      let v=r.values;
+      if(v&&typeof v==='object'&&!Array.isArray(v))v=v.day_ahead_price??Object.values(v).find(x=>typeof x==='number');
+      if(Array.isArray(v))v=v.find(x=>typeof x==='number');
+      if(typeof v!=='number')continue;
+      let t=r.timestamp; t=typeof t==='number'?(t<1e12?t*1000:t):Date.parse(t);
+      pts.push({t,p:v/10*rate});
+    }
+    if(!pts.length)throw new Error('Inga priser i svaret');
+    return withEnds(pts,(j.interval_minutes||0)*60000);
+  }}
+};
 function chain(z){
   const c=zone(z)[1];
   if(c==='Sverige')return['local','se','ec'];
@@ -264,45 +313,34 @@ function chain(z){
   if(c==='Danmark')return['local','dk','ec'];
   return['local','ec'];
 }
-// Priser som GitHub Actions hämtar varje timme (data/<zon>.json på samma webbplats)
-SRC.local={name:'',async get(z,d){
-  const j=await getJSON(`data/${encodeURIComponent(z)}.json?t=${Math.floor(Date.now()/300000)}`);
-  const pts=(j.pts||[]).map(a=>({t:a[0],e:a[1],p:a[2]}));
-  const now=Date.now(),L=land(z);
-  if(!pts.some(p=>p.t<=now&&now<p.e))throw new Error('Sparade priser är gamla');
-  const tom=pts.some(p=>ymd(p.t,L.tz)===d[1]);
-  pts.src=j.src;pts.complete=tom||hourNum(now,L.tz)<14;
-  return pts;
-}};
+function dayList(tz){const n=Date.now();return[ymd(n-DAY,tz),ymd(n,tz),ymd(n+DAY,tz)]}
 
 let DATA=null, busy=false;
 async function load(force){
   if(busy)return; busy=true;
-  const z=S.zone, L=land(z), now=Date.now();
-  const days=[ymd(now,L.tz),ymd(now+86400000,L.tz)];
+  const z=S.zone, L=land(z), now=Date.now(), days=dayList(L.tz);
   const key='elpris:data:'+z;
   let cache=null; try{cache=JSON.parse(localStorage.getItem(key))}catch(e){}
-  const hasTomorrow=c=>c&&c.pts.some(p=>ymd(p.t,L.tz)===days[1]);
-  const fresh=cache&&cache.day===days[0]&&(now-cache.at<30*60000||(hasTomorrow(cache)&&now-cache.at<6*3600000));
-  if(cache&&cache.day===days[0]){DATA=cache;render()}
+  const ok=c=>c&&c.zone===z&&c.day===days[1]&&Array.isArray(c.pts);
+  const hasTomorrow=c=>c.pts.some(p=>ymd(p.t,L.tz)===days[2]);
+  const fresh=ok(cache)&&(now-cache.at<30*60000||(hasTomorrow(cache)&&now-cache.at<6*3600000));
+  if(ok(cache)){DATA=cache;render()}
   if(fresh&&!force){busy=false;return}
   let lastErr,spare=null;
+  const done=(pts,src,conv)=>{
+    DATA={zone:z,day:days[1],at:Date.now(),pts:pts.map(p=>({t:p.t,e:p.e,p:p.p})),src,conv};
+    try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
+    $('err').style.display='none';busy=false;if(S.zone===z)render();
+  };
   for(const s of chain(z)){
     try{
       const pts=await SRC[s].get(z,days,L.cur);
       if(!pts.length)throw new Error('Tomt svar');
       if(s==='local'&&!pts.complete){spare=pts;continue}
-      DATA={zone:z,day:days[0],at:Date.now(),pts,src:pts.src||SRC[s].name,conv:s==='ec'&&L.cur!=='EUR'};
-      try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
-      $('err').style.display='none';
-      busy=false; if(S.zone===z)render(); return;
+      return done(pts,pts.src||SRC[s].name,s==='ec'&&L.cur!=='EUR');
     }catch(e){lastErr=e}
   }
-  if(spare){
-    DATA={zone:z,day:days[0],at:Date.now(),pts:spare,src:spare.src,conv:false};
-    try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
-    $('err').style.display='none';busy=false;if(S.zone===z)render();return;
-  }
+  if(spare)return done(spare,spare.src,false);
   busy=false;
   if(!DATA||DATA.zone!==z){
     $('errMsg').textContent=`Kunde inte hämta priser för ${z} just nu. Försök igen om en stund.`+(lastErr?` (${lastErr.message})`:'');
@@ -328,11 +366,16 @@ const fmtNum=(v,u)=>{
   return v.toLocaleString('sv-SE',{minimumFractionDigits:big?0:1,maximumFractionDigits:big?0:1});
 };
 function tierFn(vals,thr){
+  if(!vals.length)return()=>'g';
   const lo=Math.min(...vals),hi=Math.max(...vals);
   if(hi-lo<thr)return()=>'g';
   return v=>v<=lo+(hi-lo)/3?'g':v<=lo+2*(hi-lo)/3?'y':'r';
 }
 const COL={g:'var(--g)',y:'var(--y)',r:'var(--r)'};
+function clearUI(){
+  for(const id of ['bars','axis','pick','cheap','block','days','note'])$(id).innerHTML='';
+  $('price').textContent='–';$('price').style.color='';$('srcName').textContent='–';$('upd').textContent='–';
+}
 
 let SEL=null;
 function render(){
@@ -340,76 +383,82 @@ function render(){
   $('zoneName').textContent=z; $('zoneLand').textContent=Z[1]+(Z[2]?' · '+Z[2]:'');
   $('unit').textContent=unit;
   $('heroLbl').textContent={spot:'Spotpris nu',spotvat:'Spotpris nu, inkl. moms',total:'Totalpris nu'}[S.mode];
-  if(!DATA||DATA.zone!==z){
-    for(const id of ['bars','axis','pick','cheap','block','days','note'])$(id).innerHTML='';
-    $('price').textContent='–';$('price').style.color='';$('srcName').textContent='–';$('upd').textContent='–';
-    return;
-  }
+  $('view').value=S.view;
+  if(!DATA||DATA.zone!==z){clearUI();return}
   const H=hours(DATA.pts).map(h=>({t:h.t,v:price(h.p)}));
+  const days=dayList(L.tz);
   const cur=DATA.pts.find(p=>p.t<=now&&now<p.e);
   const nowH=Math.floor(now/3600000)*3600000;
-  const win=H.filter(h=>h.t>=nowH).slice(0,36);
-  const next24=win.slice(0,24).map(h=>h.v);
-  const tier=tierFn(next24.length?next24:[0],L.thr);
+  const next=H.filter(h=>h.t>=nowH).slice(0,36);
+  const next24=next.slice(0,24);
+  const tierNext=tierFn(next24.map(h=>h.v),L.thr);
+
+  // nu-priset
   if(cur){
     const v=price(cur.p);
     $('price').textContent=fmtNum(v,u);
-    $('price').style.color=COL[tier(v)];
+    $('price').style.color=COL[tierNext(v)];
     const q=(cur.e-cur.t)<3600000?`Kvart ${hhmm(cur.t,L.tz)}–${hhmm(cur.e,L.tz)}`:`Timme ${hh(cur.t,L.tz)}–${hh(cur.e,L.tz)}`;
-    const nx=win[1];
+    const nx=next[1];
     $('sub').textContent=q+(nx?` · nästa timme ${fmtNum(nx.v,u)} ${u}`:'');
   }else{$('price').textContent='–';$('price').style.color='';$('sub').textContent='Inget pris för just nu'}
 
-  // stapeldiagram
-  const vals=win.map(h=>h.v), lo=Math.min(0,...vals), hi=Math.max(0.0001,...vals), rng=hi-lo||1;
-  $('chartTitle').textContent=`Kommande ${win.length} timmar`;
-  let bars='',axis='';
-  win.forEach((h,i)=>{
-    const v=h.v,b=(Math.min(v,0)-lo)/rng*100,ht=Math.max(Math.abs(v)/rng*100,1.2);
-    const first=i>0&&hourNum(h.t,L.tz)===0;
-    bars+=`<div class="c${i===0?' now':''}${first?' day':''}${SEL===h.t?' sel':''}" role="listitem" data-t="${h.t}" aria-label="${hh(h.t,L.tz)}: ${fmtNum(v,u)} ${u}"><i style="bottom:${b}%;height:${ht}%;background:${COL[tier(v)]}"></i></div>`;
-    const hr=hourNum(h.t,L.tz);
-    axis+=`<span>${i===0?'Nu':hr%(win.length>24?6:3)===0?String(hr).padStart(2,'0'):''}</span>`;
-  });
-  $('bars').innerHTML=bars+(lo<0?`<div id="zero" style="bottom:${-lo/rng*100}%"></div>`:'');
-  $('axis').innerHTML=axis;
-  const sel=win.find(h=>h.t===SEL)||win[0];
-  $('pick').innerHTML=sel?`${hh(sel.t,L.tz)}–${hh(sel.t+3600000,L.tz)} <b class="num">${fmtNum(sel.v,u)} ${u}</b>`:'';
+  // vald period
+  const dayIdx={yday:0,today:1,tomorrow:2}[S.view];
+  const win=S.view==='next'?next:H.filter(h=>ymd(h.t,L.tz)===days[dayIdx]);
+  const tier=S.view==='next'?tierNext:tierFn(win.map(h=>h.v),L.thr);
+  $('legNote').textContent=S.view==='next'?'Färg jämför med närmaste dygnet':'Färg jämför timmarna det dygnet';
+  if(!win.length){
+    $('bars').innerHTML=`<div class="empty">${S.view==='tomorrow'?'Morgondagens priser kommer runt kl 13.':'Inga priser för den perioden.'}</div>`;
+    $('axis').innerHTML='';$('pick').innerHTML='';
+  }else{
+    const vals=win.map(h=>h.v), lo=Math.min(0,...vals), hi=Math.max(0.0001,...vals), rng=hi-lo||1;
+    let bars='',axis='';
+    const step=win.length>24?6:3;
+    win.forEach((h,i)=>{
+      const v=h.v,b=(Math.min(v,0)-lo)/rng*100,ht=Math.max(Math.abs(v)/rng*100,1.2),hr=hourNum(h.t,L.tz);
+      const cls=(h.t===nowH?' now':'')+(h.t+3600000<=now?' past':'')+(i>0&&hr===0?' day':'')+(SEL===h.t?' sel':'');
+      bars+=`<div class="c${cls}" role="listitem" data-t="${h.t}" aria-label="${hh(h.t,L.tz)}: ${fmtNum(v,u)} ${u}"><i style="bottom:${b}%;height:${ht}%;background:${COL[tier(v)]}"></i></div>`;
+      axis+=`<span>${S.view==='next'&&i===0?'Nu':hr%step===0?String(hr).padStart(2,'0'):''}</span>`;
+    });
+    $('bars').innerHTML=bars+(lo<0?`<div id="zero" style="bottom:${-lo/rng*100}%"></div>`:'');
+    $('axis').innerHTML=axis;
+    const sel=win.find(h=>h.t===SEL)||win.find(h=>h.t===nowH)||win[0];
+    $('pick').innerHTML=`${hh(sel.t,L.tz)}–${hh(sel.t+3600000,L.tz)} <b class="num">${fmtNum(sel.v,u)} ${u}</b>`;
+  }
 
-  // billigaste timmarna
-  const up=win.slice(0,24);
-  const ch=[...up].sort((a,b)=>a.v-b.v).slice(0,3).sort((a,b)=>a.t-b.t);
-  $('cheap').innerHTML=ch.map(h=>`<div class="row"><span><i class="dot" style="background:${COL[tier(h.v)]}"></i>${dayWord(h.t,L.tz)} ${hh(h.t,L.tz)}–${hh(h.t+3600000,L.tz)}</span><b class="num">${fmtNum(h.v,u)} ${u}</b></div>`).join('')||'<div class="muted">Inga kommande timmar</div>';
+  // billigaste timmarna framåt
+  const ch=[...next24].sort((a,b)=>a.v-b.v).slice(0,3).sort((a,b)=>a.t-b.t);
+  $('cheap').innerHTML=ch.map(h=>`<div class="row"><span><i class="dot" style="background:${COL[tierNext(h.v)]}"></i>${dayWord(h.t,L.tz)} ${hh(h.t,L.tz)}–${hh(h.t+3600000,L.tz)}</span><b class="num">${fmtNum(h.v,u)} ${u}</b></div>`).join('')||'<div class="muted">Inga kommande timmar</div>';
 
   // bästa 3 i rad
   let best=null;
-  for(let i=0;i+2<up.length;i++){
-    if(up[i+2].t-up[i].t!==7200000)continue;
-    const a=(up[i].v+up[i+1].v+up[i+2].v)/3;
-    if(!best||a<best.a)best={t:up[i].t,a};
+  for(let i=0;i+2<next24.length;i++){
+    if(next24[i+2].t-next24[i].t!==7200000)continue;
+    const a=(next24[i].v+next24[i+1].v+next24[i+2].v)/3;
+    if(!best||a<best.a)best={t:next24[i].t,a};
   }
   $('block').innerHTML=best?`<div class="row"><span>${dayWord(best.t,L.tz)} ${hh(best.t,L.tz)}–${hh(best.t+3*3600000,L.tz)}</span><b class="num">snitt ${fmtNum(best.a,u)} ${u}</b></div>`:'<div class="muted">För få timmar kvar</div>';
 
-  // dygnet
+  // dygnen
   const byDay={};
   for(const h of H){(byDay[ymd(h.t,L.tz)]=byDay[ymd(h.t,L.tz)]||[]).push(h)}
-  const today=ymd(now,L.tz),tom=ymd(now+86400000,L.tz);
-  const stat=(name,a)=>{
-    if(!a||!a.length)return`<div class="row"><span>${name}</span><span class="muted">kommer ca 13:00</span></div>`;
+  const stat=(name,a,miss)=>{
+    if(!a||!a.length)return miss?`<div class="row"><span>${name}</span><span class="muted">${miss}</span></div>`:'';
     const avg=a.reduce((s,h)=>s+h.v,0)/a.length,mn=a.reduce((x,h)=>h.v<x.v?h:x),mx=a.reduce((x,h)=>h.v>x.v?h:x);
     return`<div class="row"><b>${name}</b><span class="num">snitt ${fmtNum(avg,u)}</span></div><div class="row muted"><span class="num">lägst ${fmtNum(mn.v,u)} kl ${hh(mn.t,L.tz)}</span><span class="num">högst ${fmtNum(mx.v,u)} kl ${hh(mx.t,L.tz)}</span></div>`;
   };
-  $('days').innerHTML=stat('Idag',byDay[today])+stat('Imorgon',byDay[tom]);
+  $('days').innerHTML=stat('Igår',byDay[days[0]])+stat('Idag',byDay[days[1]],'saknas')+stat('Imorgon',byDay[days[2]],'kommer ca 13:00');
 
   // fot
-  $('srcName').textContent=DATA.src+(DATA.conv?' (omräknat från EUR med ungefärlig kurs)':'');
+  $('srcName').textContent=(DATA.src||'–')+(DATA.conv?' (omräknat från EUR med ungefärlig kurs)':'');
   $('upd').textContent=hhmm(DATA.at,Intl.DateTimeFormat().resolvedOptions().timeZone);
   const c=costs();
   $('note').textContent=S.mode==='total'
     ?`Totalpris = (spot + påslag ${fmtNum(+c.markup||0,u)} + nät ${fmtNum(+c.grid||0,u)} + skatt ${fmtNum(+c.tax||0,u)}) × moms ${c.vat} %. Fasta månadsavgifter ingår inte.`
     :S.mode==='spotvat'?`Spotpris med ${c.vat} % moms, utan påslag, nätavgift och skatt.`:'Spotpris från elbörsen, utan moms och avgifter.';
 }
-function dayWord(t,tz){const d=ymd(t,tz),n=Date.now();return d===ymd(n,tz)?'Idag':d===ymd(n+86400000,tz)?'Imorgon':d.slice(5)}
+function dayWord(t,tz){const d=ymd(t,tz),n=Date.now();return d===ymd(n,tz)?'Idag':d===ymd(n+DAY,tz)?'Imorgon':d.slice(5)}
 
 // ---------- klocka och uppdatering ----------
 let lastMin=-1;
@@ -422,7 +471,87 @@ setInterval(tick,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();load()}});
 
 $('bars').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;SEL=+c.dataset.t;render()});
+$('view').addEventListener('change',()=>{S.view=$('view').value;SEL=null;saveS();render()});
 $('retry').addEventListener('click',()=>load(true));
+
+function setZone(z){
+  if(z===S.zone)return;
+  S.zone=z;saveS();SEL=null;DATA=null;clearUI();
+  $('sub').textContent='Hämtar priser…';$('err').style.display='none';
+  render();load();
+}
+const openD=d=>d.showModal?d.showModal():d.setAttribute('open','');
+const closeD=d=>d.close?d.close():d.removeAttribute('open');
+
+// ---------- karta ----------
+const mapDlg=$('mapDlg');
+let mapReady=null;
+function addScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('kunde inte ladda '+src));document.head.appendChild(s)})}
+async function drawMap(){
+  await addScript('https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js');
+  await addScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js');
+  const topo=await getJSON('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json');
+  const all=topojson.feature(topo,topo.objects.countries).features;
+  const W=600,H=700;
+  const box={type:'MultiPoint',coordinates:[[-9.5,36],[31.5,36],[31.5,71.2],[-9.5,71.2],[11,71.2],[11,36]]};
+  const proj=d3.geoConicConformal().parallels([45,65]).rotate([-11,0]).fitExtent([[6,6],[W-6,H-6]],box);
+  const path=d3.geoPath(proj);
+  const svg=d3.select('#map');
+  svg.selectAll('*').remove();
+  const g=svg.append('g');
+  g.selectAll('path').data(all.filter(f=>{const b=d3.geoBounds(f);return b[1][0]>-25&&b[0][0]<45&&b[1][1]>33&&b[0][1]<75}))
+    .join('path').attr('d',path)
+    .attr('class',f=>'land'+(ISO[+f.id]?' on':''))
+    .attr('data-land',f=>ISO[+f.id]||'')
+    .on('click',(ev,f)=>{
+      const c=ISO[+f.id];if(!c)return;
+      const [mx,my]=d3.pointer(ev,svg.node());
+      const zs=ZONES.filter(z=>z[1]===c);
+      let best=zs[0],bd=1e9;
+      for(const z of zs){const [x,y]=proj([z[3],z[4]]);const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=z}}
+      pick(best[0]);
+    });
+  const pins=svg.append('g');
+  for(const z of ZONES){
+    const [x,y]=proj([z[3],z[4]]);
+    const pg=pins.append('g').attr('class','pin').attr('data-z',z[0]).attr('transform',`translate(${x+z[5]},${y+z[6]})`)
+      .on('click',ev=>{ev.stopPropagation();pick(z[0])});
+    pg.append('rect').attr('x',-23).attr('y',-15).attr('width',46).attr('height',30).attr('rx',8).attr('fill','#c9ced6');
+    pg.append('text').attr('text-anchor','middle').attr('y',-2).text(z[0]);
+    pg.append('text').attr('class','p').attr('text-anchor','middle').attr('y',10).text('…');
+  }
+  $('mapMsg').style.display='none';
+}
+function pick(z){closeD(mapDlg);setZone(z)}
+async function mapPrices(){
+  const now=Date.now(),res={};
+  await Promise.all(ZONES.map(async z=>{
+    try{
+      const j=await getJSON(`data/${encodeURIComponent(z[0])}.json?t=${Math.floor(now/300000)}`);
+      const p=(j.pts||[]).find(a=>a[0]<=now&&now<a[1]);
+      if(p)res[z[0]]={v:p[2],eur:p[2]/(EUR_RATE[LAND[z[1]].cur]||1)};
+    }catch(e){}
+  }));
+  const eurs=Object.values(res).map(r=>r.eur),tier=tierFn(eurs,.3);
+  const fill={g:'#22c57a',y:'#f5a623',r:'#ff6b5c'};
+  for(const el of document.querySelectorAll('#map .pin')){
+    const z=el.dataset.z,r=res[z];
+    el.classList.toggle('sel',z===S.zone);
+    el.querySelector('rect').setAttribute('fill',r?fill[tier(r.eur)]:'#8a9099');
+    el.querySelector('text.p').textContent=r?fmtNum(r.v,land(z).u):'–';
+  }
+  for(const el of document.querySelectorAll('#map path.on'))el.classList.toggle('cur',el.dataset.land===zone(S.zone)[1]);
+}
+$('zoneBtn').addEventListener('click',async()=>{
+  openD(mapDlg);
+  try{
+    mapReady=mapReady||drawMap();
+    await mapReady;
+    mapPrices();
+  }catch(e){mapReady=null;$('mapMsg').style.display='flex';$('mapMsg').textContent='Kartan kunde inte laddas. Välj område under ⚙︎ i stället.'}
+});
+$('mapClose').addEventListener('click',()=>closeD(mapDlg));
+mapDlg.addEventListener('click',e=>{if(e.target===mapDlg)closeD(mapDlg)});
 
 // ---------- inställningar ----------
 const dlg=$('dlg');
@@ -439,24 +568,20 @@ function fillCosts(z){
 function storeCosts(z){
   S.costs[z]={markup:+$('fMarkup').value||0,grid:+$('fGrid').value||0,tax:+$('fTax').value||0,vat:+$('fVat').value||0};
 }
-$('zoneBtn').addEventListener('click',()=>{
-  $('fZone').value=S.zone;fillCosts(S.zone);
-  for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===S.mode;
-  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
-});
 let editing=null;
-$('fZone').addEventListener('focus',()=>{editing=$('fZone').value});
-$('fZone').addEventListener('change',()=>{storeCosts(editing||S.zone);editing=$('fZone').value;fillCosts(editing)});
+$('gearBtn').addEventListener('click',()=>{
+  $('fZone').value=S.zone;editing=S.zone;fillCosts(S.zone);
+  for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===S.mode;
+  openD(dlg);
+});
+$('fZone').addEventListener('change',()=>{storeCosts(editing);editing=$('fZone').value;fillCosts(editing)});
 $('reset').addEventListener('click',()=>{const z=$('fZone').value;delete S.costs[z];fillCosts(z)});
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
   const z=$('fZone').value;storeCosts(z);
   const m=document.querySelector('input[name=mode]:checked');if(m)S.mode=m.value;
-  const changed=z!==S.zone;S.zone=z;saveS();
-  dlg.close?dlg.close():dlg.removeAttribute('open');
-  SEL=null;
-  if(changed){DATA=null;$('price').textContent='–';$('sub').textContent='Hämtar priser…';$('bars').innerHTML='';}
-  render();load();
+  saveS();closeD(dlg);
+  if(z!==S.zone)setZone(z);else render();
 });
 
 // ---------- håll skärmen tänd (liggande läge) ----------
