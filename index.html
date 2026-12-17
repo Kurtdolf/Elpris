@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Elpris per timme</title>
+<meta name="description" content="Elpriset timme för timme för Norden, Tyskland, Belgien, Nederländerna, Österrike, Spanien och Frankrike.">
+<meta name="theme-color" content="#0e0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elpris">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0e0f12;--card:#17191e;--line:#262a31;--ink:#f2f3f5;--dim:#9aa0aa;--g:#22c57a;--y:#f5a623;--r:#ff5a4a;--acc:#5b8cff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:0 auto;padding:12px 18px 28px}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:6px 0 2px}
+#zoneBtn{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
+#zoneBtn b{font-weight:650;white-space:nowrap}
+#zoneBtn span{white-space:nowrap}
+#zoneBtn span{color:var(--dim)}
+#clock{margin-left:auto;font-size:22px;font-weight:600}
+.hero{padding:22px 0 8px}
+.hero .lbl{color:var(--dim);font-size:15px}
+.hero .big{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+#price{font-size:clamp(64px,19vw,104px);font-weight:750;line-height:1;letter-spacing:-.02em}
+#unit{font-size:20px;color:var(--dim);font-weight:500}
+#sub{color:var(--dim);font-size:15px;margin-top:6px}
+</style>
+<main>
+<header>
+  <button id="zoneBtn" aria-label="Byt elområde och inställningar"><b id="zoneName">SE3</b><span id="zoneLand">Sverige</span><span aria-hidden="true">▾</span></button>
+  <div id="clock" class="num">--:--</div>
+</header>
+
+<section class="hero" aria-live="polite">
+  <div class="lbl" id="heroLbl">Elpris nu</div>
+  <div class="big"><span id="price" class="num">–</span><span id="unit">öre/kWh</span></div>
+  <div id="sub">Hämtar priser…</div>
+</section>
+
+<style>
+.chart{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 10px;margin-top:14px}
+.chart .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--dim);min-height:22px}
+.chart .top b{color:var(--ink);font-weight:600}
+#bars{position:relative;display:flex;gap:2px;height:180px;margin-top:10px}
+#bars .c{flex:1;position:relative;cursor:pointer;border-radius:4px}
+#bars .c i{position:absolute;left:0;right:0;border-radius:3px;opacity:.9}
+#bars .c.now i{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+#bars .c.sel{background:#ffffff10}
+#bars .c.day::before{content:"";position:absolute;left:-2px;top:-6px;bottom:0;border-left:1px dashed #ffffff40}
+#zero{position:absolute;left:0;right:0;border-top:1px solid #ffffff30;pointer-events:none}
+#axis{display:flex;gap:2px;margin-top:6px;font-size:12px;color:var(--dim)}
+#axis span{flex:1;text-align:left;white-space:nowrap;overflow:visible}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--dim);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+<section class="chart">
+  <div class="top"><span id="chartTitle">Kommande timmar</span><span id="pick"></span></div>
+  <div id="bars" role="list"></div>
+  <div id="axis" aria-hidden="true"></div>
+  <div class="legend"><span><i style="background:var(--g)"></i>Billigt</span><span><i style="background:var(--y)"></i>Mellan</span><span><i style="background:var(--r)"></i>Dyrt</span><span>Färg jämför med närmaste dygnet</span></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.card h2{font-size:14px;font-weight:600;color:var(--dim);margin:0 0 8px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.row b{font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.muted{color:var(--dim)}
+</style>
+<section class="grid">
+  <div class="card"><h2>Billigaste timmarna</h2><div id="cheap"></div></div>
+  <div class="card"><h2>Bästa 3 timmar i rad</h2><div id="block"></div><div class="muted" style="font-size:13px;margin-top:6px">Bra för tvätt, disk och laddning</div></div>
+  <div class="card"><h2>Dygnet</h2><div id="days"></div></div>
+</section>
+
+<style>
+footer{margin-top:20px;font-size:13px;color:var(--dim);line-height:1.6}
+footer a{color:var(--dim)}
+#err{display:none;margin-top:14px;background:#3a1d1d;border:1px solid #6b2b2b;border-radius:16px;padding:14px 16px}
+#err button,.btn{background:var(--acc);border:0;border-radius:12px;padding:10px 16px;min-height:44px;color:#fff;font-weight:600;cursor:pointer}
+#wake{display:none}
+</style>
+<div id="err" role="alert"><div id="errMsg"></div><button id="retry" style="margin-top:10px">Försök igen</button></div>
+<footer>
+  <div id="note"></div>
+  <div>Källa: <span id="srcName">–</span> · Uppdaterad <span id="upd" class="num">–</span></div>
+  <div>Priser för SE från <a href="https://www.elprisetjustnu.se">Elpriset just nu.se</a>, NO från <a href="https://www.hvakosterstrommen.no">hvakosterstrommen.no</a>, DK från <a href="https://www.energidataservice.dk">Energi Data Service</a> (Energinet, CC BY 4.0), övriga från <a href="https://www.energy-charts.info">Energy-Charts</a> (Fraunhofer ISE).</div>
+  <button id="wake" class="btn" style="margin-top:10px">Håll skärmen tänd</button>
+</footer>
+</main>
+
+<style>
+dialog{background:#15171b;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+dialog::backdrop{background:#000a}
+.dlg{padding:18px 18px 16px;overflow:auto;max-height:calc(100dvh - 40px)}
+.dlg h2{margin:0 0 12px;font-size:22px}
+.dlg h3{margin:18px 0 6px;font-size:15px;color:var(--dim);font-weight:600}
+.dlg select,.dlg input[type=number]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px}
+.dlg label.f{display:grid;grid-template-columns:1fr 120px;align-items:center;gap:10px;padding:5px 0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg label{display:block}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
+.seg input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:2px solid #fff}
+.help{font-size:13px;color:var(--dim);margin-top:6px}
+.acts{display:flex;gap:10px;justify-content:space-between;margin-top:18px}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer}
+</style>
+<dialog id="dlg">
+  <form class="dlg" id="form" method="dialog">
+    <h2>Inställningar</h2>
+    <h3>Elområde</h3>
+    <select id="fZone" aria-label="Elområde"></select>
+    <h3>Visa</h3>
+    <div class="seg">
+      <label><input type="radio" name="mode" value="spot"><span>Spotpris</span></label>
+      <label><input type="radio" name="mode" value="spotvat"><span>Spot inkl. moms</span></label>
+      <label><input type="radio" name="mode" value="total"><span>Totalpris</span></label>
+    </div>
+    <h3 id="costHead">Avgifter per kWh (öre, exkl. moms)</h3>
+    <label class="f">Elhandelns påslag<input type="number" step="0.01" inputmode="decimal" id="fMarkup"></label>
+    <label class="f">Nätbolagets överföringsavgift<input type="number" step="0.01" inputmode="decimal" id="fGrid"></label>
+    <label class="f">Energiskatt / elavgift<input type="number" step="0.01" inputmode="decimal" id="fTax"></label>
+    <label class="f">Moms (%)<input type="number" step="0.1" inputmode="decimal" id="fVat"></label>
+    <div class="help" id="costHelp">Påslag och överföringsavgift står på dina fakturor. Fasta avgifter per månad räknas inte in i timpriset.</div>
+    <div class="acts">
+      <button type="button" class="ghost" id="reset">Standardvärden</button>
+      <button type="submit" class="btn" id="save">Klar</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+/* Liggande läge på telefon: nattduksklocka */
+@media (orientation:landscape) and (max-height:520px){
+  main{max-width:none;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);grid-template-rows:auto 1fr;column-gap:22px;height:100dvh;padding:10px 22px 12px}
+  header{grid-column:1;flex-wrap:wrap}
+  #clock{order:-1;width:100%;margin:0;font-size:clamp(54px,14vh,96px);font-weight:700;line-height:1}
+  .hero{grid-column:1;padding:6px 0}
+  #price{font-size:clamp(48px,17vh,84px)}
+  .chart{grid-column:2;grid-row:1/3;margin:0;display:flex;flex-direction:column}
+  #bars{flex:1;height:auto}
+  .grid,footer>div{display:none}
+  footer{grid-column:1;margin:0;align-self:end}
+  #wake{display:inline-block}
+}
+</style>
+
+<script>
+{
+const ZONES=[
+ ['SE1','Sverige','Luleå'],['SE2','Sverige','Sundsvall'],['SE3','Sverige','Stockholm'],['SE4','Sverige','Malmö'],
+ ['NO1','Norge','Oslo'],['NO2','Norge','Kristiansand'],['NO3','Norge','Trondheim'],['NO4','Norge','Tromsø'],['NO5','Norge','Bergen'],
+ ['DK1','Danmark','Västra'],['DK2','Danmark','Östra'],
+ ['FI','Finland',''],['DE-LU','Tyskland',''],['NL','Nederländerna',''],['BE','Belgien',''],
+ ['AT','Österrike',''],['FR','Frankrike',''],['ES','Spanien','']];
+// valuta, enhet, moms, tidszon, standard energiskatt (minsta enhet/kWh exkl. moms)
+const LAND={
+ Sverige:{cur:'SEK',u:'öre',vat:25,tz:'Europe/Stockholm',thr:5},
+ Norge:{cur:'NOK',u:'øre',vat:25,tz:'Europe/Oslo',thr:5},
+ Danmark:{cur:'DKK',u:'øre',vat:25,tz:'Europe/Copenhagen',thr:4},
+ Finland:{cur:'EUR',u:'c',vat:25.5,tz:'Europe/Helsinki',thr:.5},
+ Tyskland:{cur:'EUR',u:'ct',vat:19,tz:'Europe/Berlin',thr:.5},
+ Nederländerna:{cur:'EUR',u:'ct',vat:21,tz:'Europe/Amsterdam',thr:.5},
+ Belgien:{cur:'EUR',u:'c',vat:6,tz:'Europe/Brussels',thr:.5},
+ Österrike:{cur:'EUR',u:'ct',vat:20,tz:'Europe/Vienna',thr:.5},
+ Frankrike:{cur:'EUR',u:'c',vat:20,tz:'Europe/Paris',thr:.5},
+ Spanien:{cur:'EUR',u:'cts',vat:21,tz:'Europe/Madrid',thr:.5}};
+// ungefärliga kurser, används bara om en nordisk källa är nere
+const EUR_RATE={SEK:11.0,NOK:11.7,DKK:7.46,EUR:1};
+const $=id=>document.getElementById(id);
+const zone=z=>ZONES.find(x=>x[0]===z)||ZONES[2];
+const land=z=>LAND[zone(z)[1]];
+
+function seTax(){return Date.now()>=Date.parse('2027-01-01T00:00:00+01:00')?39.2:36.0}
+function defCosts(z){const L=land(z);return{markup:0,grid:0,tax:zone(z)[1]==='Sverige'?seTax():0,vat:z==='NO4'?0:L.vat}}
+
+let S;
+try{S=JSON.parse(localStorage.getItem('elpris:set'))}catch(e){}
+if(!S||!S.zone)S={zone:'SE3',mode:'spotvat',costs:{}};
+function costs(){return Object.assign(defCosts(S.zone),S.costs[S.zone]||{})}
+function saveS(){try{localStorage.setItem('elpris:set',JSON.stringify(S))}catch(e){}}
+
+// ---------- tid ----------
+function ymd(ms,tz){return new Intl.DateTimeFormat('sv-SE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(ms)}
+function hhmm(ms,tz){return new Intl.DateTimeFormat('sv-SE',{timeZone:tz,hour:'2-digit',minute:'2-digit'}).format(ms)}
+function hh(ms,tz){return new Intl.DateTimeFormat('sv-SE',{timeZone:tz,hour:'2-digit'}).format(ms)}
+function hourNum(ms,tz){return +hh(ms,tz)}
+
+// ---------- hämtning ----------
+async function getJSON(url){
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function fromNordic(base,key,z,days){
+  const out=[];
+  for(const d of days){
+    const [y,m,dd]=d.split('-');
+    try{
+      const a=await getJSON(`${base}/api/v1/prices/${y}/${m}-${dd}_${z}.json`);
+      for(const x of a)out.push({t:Date.parse(x.time_start),e:Date.parse(x.time_end),p:x[key]*100});
+    }catch(e){if(d===days[0])throw e}
+  }
+  return out;
+}
+const SRC={
+  se:{name:'Elpriset just nu.se',get:(z,d)=>fromNordic('https://www.elprisetjustnu.se','SEK_per_kWh',z,d)},
+  no:{name:'hvakosterstrommen.no',get:(z,d)=>fromNordic('https://www.hvakosterstrommen.no','NOK_per_kWh',z,d)},
+  dk:{name:'Energi Data Service',async get(z,d){
+    const end=new Date(Date.parse(d[d.length-1]+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+    const url=`https://api.energidataservice.dk/dataset/DayAheadPrices?start=${d[0]}&end=${end}&filter=${encodeURIComponent(JSON.stringify({PriceArea:[z]}))}&sort=TimeUTC%20asc&limit=500`;
+    const j=await getJSON(url);
+    const recs=(j.records||[]).filter(r=>r.DayAheadPriceDKK!=null);
+    const pts=recs.map(r=>({t:Date.parse(r.TimeUTC+(/[zZ+]/.test(r.TimeUTC.slice(10))?'':'Z')),p:r.DayAheadPriceDKK/10}));
+    return withEnds(pts);
+  }},
+  ec:{name:'Energy-Charts',async get(z,d,cur){
+    const j=await getJSON(`https://api.energy-charts.info/v2/price?bzn=${encodeURIComponent(z)}&start=${d[0]}&end=${d[d.length-1]}`);
+    const rate=EUR_RATE[cur]||1, pts=[];
+    if(Array.isArray(j.data)){
+      for(const r of j.data){
+        let v=Array.isArray(r.values)?r.values.find(x=>typeof x==='number'):(typeof r.values==='number'?r.values:r.value);
+        if(typeof v!=='number')continue;
+        let t=r.timestamp; t=typeof t==='number'?(t<1e12?t*1000:t):Date.parse(t);
+        pts.push({t,p:v/10*rate});
+      }
+    }else if(Array.isArray(j.unix_seconds)){
+      j.unix_seconds.forEach((s,i)=>{const v=j.price[i];if(typeof v==='number')pts.push({t:s*1000,p:v/10*rate})});
+    }
+    if(!pts.length)throw new Error('Inga priser i svaret');
+    return withEnds(pts,(j.interval_minutes||0)*60000);
+  }}
+};
+function withEnds(pts,step){
+  pts.sort((a,b)=>a.t-b.t);
+  for(let i=0;i<pts.length;i++){
+    const nx=pts[i+1];
+    pts[i].e=step?pts[i].t+step:(nx&&nx.t-pts[i].t<=3600000?nx.t:pts[i].t+(i?pts[i].t-pts[i-1].t:900000));
+  }
+  return pts;
+}
+function chain(z){
+  const c=zone(z)[1];
+  if(c==='Sverige')return['se','ec'];
+  if(c==='Norge')return['no','ec'];
+  if(c==='Danmark')return['dk','ec'];
+  return['ec'];
+}
+
+let DATA=null, busy=false;
+async function load(force){
+  if(busy)return; busy=true;
+  const z=S.zone, L=land(z), now=Date.now();
+  const days=[ymd(now,L.tz),ymd(now+86400000,L.tz)];
+  const key='elpris:data:'+z;
+  let cache=null; try{cache=JSON.parse(localStorage.getItem(key))}catch(e){}
+  const hasTomorrow=c=>c&&c.pts.some(p=>ymd(p.t,L.tz)===days[1]);
+  const fresh=cache&&cache.day===days[0]&&(now-cache.at<30*60000||(hasTomorrow(cache)&&now-cache.at<6*3600000));
+  if(cache&&cache.day===days[0]){DATA=cache;render()}
+  if(fresh&&!force){busy=false;return}
+  let lastErr;
+  for(const s of chain(z)){
+    try{
+      const pts=await SRC[s].get(z,days,L.cur);
+      if(!pts.length)throw new Error('Tomt svar');
+      DATA={zone:z,day:days[0],at:Date.now(),pts,src:SRC[s].name,conv:s==='ec'&&L.cur!=='EUR'};
+      try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
+      $('err').style.display='none';
+      busy=false; if(S.zone===z)render(); return;
+    }catch(e){lastErr=e}
+  }
+  busy=false;
+  if(!DATA||DATA.zone!==z){
+    $('errMsg').textContent=`Kunde inte hämta priser för ${z}. Kontrollera nätet och försök igen.`+(lastErr?` (${lastErr.message})`:'');
+    $('err').style.display='block';
+    $('sub').textContent='Inga priser ännu';
+  }
+}
+
+// ---------- beräkning ----------
+function price(p){
+  const c=costs();
+  if(S.mode==='spot')return p;
+  if(S.mode==='spotvat')return p*(1+c.vat/100);
+  return (p+(+c.markup||0)+(+c.grid||0)+(+c.tax||0))*(1+c.vat/100);
+}
+function hours(pts){
+  const m=new Map();
+  for(const x of pts){const h=Math.floor(x.t/3600000)*3600000;const a=m.get(h)||[];a.push(x.p);m.set(h,a)}
+  return [...m].sort((a,b)=>a[0]-b[0]).map(([t,a])=>({t,p:a.reduce((s,v)=>s+v,0)/a.length}));
+}
+const fmtNum=(v,u)=>{
+  const big=Math.abs(v)>=100||(u!=='c'&&u!=='ct'&&u!=='cts'&&Math.abs(v)>=20);
+  return v.toLocaleString('sv-SE',{minimumFractionDigits:big?0:1,maximumFractionDigits:big?0:1});
+};
+function tierFn(vals,thr){
+  const lo=Math.min(...vals),hi=Math.max(...vals);
+  if(hi-lo<thr)return()=>'g';
+  return v=>v<=lo+(hi-lo)/3?'g':v<=lo+2*(hi-lo)/3?'y':'r';
+}
+const COL={g:'var(--g)',y:'var(--y)',r:'var(--r)'};
+
+let SEL=null;
+function render(){
+  const z=S.zone,Z=zone(z),L=land(z),u=L.u,unit=u+'/kWh',now=Date.now();
+  $('zoneName').textContent=z; $('zoneLand').textContent=Z[1]+(Z[2]?' · '+Z[2]:'');
+  $('unit').textContent=unit;
+  $('heroLbl').textContent={spot:'Spotpris nu',spotvat:'Spotpris nu, inkl. moms',total:'Totalpris nu'}[S.mode];
+  if(!DATA||DATA.zone!==z)return;
+  const H=hours(DATA.pts).map(h=>({t:h.t,v:price(h.p)}));
+  const cur=DATA.pts.find(p=>p.t<=now&&now<p.e);
+  const nowH=Math.floor(now/3600000)*3600000;
+  const win=H.filter(h=>h.t>=nowH).slice(0,36);
+  const next24=win.slice(0,24).map(h=>h.v);
+  const tier=tierFn(next24.length?next24:[0],L.thr);
+  if(cur){
+    const v=price(cur.p);
+    $('price').textContent=fmtNum(v,u);
+    $('price').style.color=COL[tier(v)];
+    const q=(cur.e-cur.t)<3600000?`Kvart ${hhmm(cur.t,L.tz)}–${hhmm(cur.e,L.tz)}`:`Timme ${hh(cur.t,L.tz)}–${hh(cur.e,L.tz)}`;
+    const nx=win[1];
+    $('sub').textContent=q+(nx?` · nästa timme ${fmtNum(nx.v,u)} ${u}`:'');
+  }else{$('price').textContent='–';$('price').style.color='';$('sub').textContent='Inget pris för just nu'}
+
+  // stapeldiagram
+  const vals=win.map(h=>h.v), lo=Math.min(0,...vals), hi=Math.max(0.0001,...vals), rng=hi-lo||1;
+  $('chartTitle').textContent=`Kommande ${win.length} timmar`;
+  let bars='',axis='';
+  win.forEach((h,i)=>{
+    const v=h.v,b=(Math.min(v,0)-lo)/rng*100,ht=Math.max(Math.abs(v)/rng*100,1.2);
+    const first=i>0&&hourNum(h.t,L.tz)===0;
+    bars+=`<div class="c${i===0?' now':''}${first?' day':''}${SEL===h.t?' sel':''}" role="listitem" data-t="${h.t}" aria-label="${hh(h.t,L.tz)}: ${fmtNum(v,u)} ${u}"><i style="bottom:${b}%;height:${ht}%;background:${COL[tier(v)]}"></i></div>`;
+    const hr=hourNum(h.t,L.tz);
+    axis+=`<span>${i===0?'Nu':hr%(win.length>24?6:3)===0?String(hr).padStart(2,'0'):''}</span>`;
+  });
+  $('bars').innerHTML=bars+(lo<0?`<div id="zero" style="bottom:${-lo/rng*100}%"></div>`:'');
+  $('axis').innerHTML=axis;
+  const sel=win.find(h=>h.t===SEL)||win[0];
+  $('pick').innerHTML=sel?`${hh(sel.t,L.tz)}–${hh(sel.t+3600000,L.tz)} <b class="num">${fmtNum(sel.v,u)} ${u}</b>`:'';
+
+  // billigaste timmarna
+  const up=win.slice(0,24);
+  const ch=[...up].sort((a,b)=>a.v-b.v).slice(0,3).sort((a,b)=>a.t-b.t);
+  $('cheap').innerHTML=ch.map(h=>`<div class="row"><span><i class="dot" style="background:${COL[tier(h.v)]}"></i>${dayWord(h.t,L.tz)} ${hh(h.t,L.tz)}–${hh(h.t+3600000,L.tz)}</span><b class="num">${fmtNum(h.v,u)} ${u}</b></div>`).join('')||'<div class="muted">Inga kommande timmar</div>';
+
+  // bästa 3 i rad
+  let best=null;
+  for(let i=0;i+2<up.length;i++){
+    if(up[i+2].t-up[i].t!==7200000)continue;
+    const a=(up[i].v+up[i+1].v+up[i+2].v)/3;
+    if(!best||a<best.a)best={t:up[i].t,a};
+  }
+  $('block').innerHTML=best?`<div class="row"><span>${dayWord(best.t,L.tz)} ${hh(best.t,L.tz)}–${hh(best.t+3*3600000,L.tz)}</span><b class="num">snitt ${fmtNum(best.a,u)} ${u}</b></div>`:'<div class="muted">För få timmar kvar</div>';
+
+  // dygnet
+  const byDay={};
+  for(const h of H){(byDay[ymd(h.t,L.tz)]=byDay[ymd(h.t,L.tz)]||[]).push(h)}
+  const today=ymd(now,L.tz),tom=ymd(now+86400000,L.tz);
+  const stat=(name,a)=>{
+    if(!a||!a.length)return`<div class="row"><span>${name}</span><span class="muted">kommer ca 13:00</span></div>`;
+    const avg=a.reduce((s,h)=>s+h.v,0)/a.length,mn=a.reduce((x,h)=>h.v<x.v?h:x),mx=a.reduce((x,h)=>h.v>x.v?h:x);
+    return`<div class="row"><b>${name}</b><span class="num">snitt ${fmtNum(avg,u)}</span></div><div class="row muted"><span class="num">lägst ${fmtNum(mn.v,u)} kl ${hh(mn.t,L.tz)}</span><span class="num">högst ${fmtNum(mx.v,u)} kl ${hh(mx.t,L.tz)}</span></div>`;
+  };
+  $('days').innerHTML=stat('Idag',byDay[today])+stat('Imorgon',byDay[tom]);
+
+  // fot
+  $('srcName').textContent=DATA.src+(DATA.conv?' (omräknat från EUR med ungefärlig kurs)':'');
+  $('upd').textContent=hhmm(DATA.at,Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const c=costs();
+  $('note').textContent=S.mode==='total'
+    ?`Totalpris = (spot + påslag ${fmtNum(+c.markup||0,u)} + nät ${fmtNum(+c.grid||0,u)} + skatt ${fmtNum(+c.tax||0,u)}) × moms ${c.vat} %. Fasta månadsavgifter ingår inte.`
+    :S.mode==='spotvat'?`Spotpris med ${c.vat} % moms, utan påslag, nätavgift och skatt.`:'Spotpris från elbörsen, utan moms och avgifter.';
+}
+function dayWord(t,tz){const d=ymd(t,tz),n=Date.now();return d===ymd(n,tz)?'Idag':d===ymd(n+86400000,tz)?'Imorgon':d.slice(5)}
+
+// ---------- klocka och uppdatering ----------
+let lastMin=-1;
+function tick(){
+  const n=new Date();
+  $('clock').textContent=n.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
+  if(n.getMinutes()!==lastMin){lastMin=n.getMinutes();render();if(lastMin%15===0)load()}
+}
+setInterval(tick,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();load()}});
+
+$('bars').addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;SEL=+c.dataset.t;render()});
+$('retry').addEventListener('click',()=>load(true));
+
+// ---------- inställningar ----------
+const dlg=$('dlg');
+const groups=[...new Set(ZONES.map(z=>z[1]))];
+$('fZone').innerHTML=groups.map(g=>`<optgroup label="${g}">${ZONES.filter(z=>z[1]===g).map(z=>`<option value="${z[0]}">${z[0]}${z[2]?' – '+z[2]:''}</option>`).join('')}</optgroup>`).join('');
+function fillCosts(z){
+  const c=Object.assign(defCosts(z),S.costs[z]||{}),u=land(z).u;
+  $('fMarkup').value=c.markup;$('fGrid').value=c.grid;$('fTax').value=c.tax;$('fVat').value=c.vat;
+  $('costHead').textContent=`Avgifter per kWh (${u}, exkl. moms) för ${z}`;
+  $('costHelp').textContent=zone(z)[1]==='Sverige'
+    ?`Energiskatt ${seTax().toLocaleString('sv-SE')} öre gäller nu (36,0 öre 2026, 39,2 öre från 2027; lägre i vissa norrländska kommuner). Påslag och överföringsavgift står på dina fakturor. Fasta månadsavgifter räknas inte in.`
+    :'Fyll i från din elräkning. Moms och skatter ändras ibland, så kontrollera dem. Fasta månadsavgifter räknas inte in.';
+}
+function storeCosts(z){
+  S.costs[z]={markup:+$('fMarkup').value||0,grid:+$('fGrid').value||0,tax:+$('fTax').value||0,vat:+$('fVat').value||0};
+}
+$('zoneBtn').addEventListener('click',()=>{
+  $('fZone').value=S.zone;fillCosts(S.zone);
+  for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===S.mode;
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+});
+let editing=null;
+$('fZone').addEventListener('focus',()=>{editing=$('fZone').value});
+$('fZone').addEventListener('change',()=>{storeCosts(editing||S.zone);editing=$('fZone').value;fillCosts(editing)});
+$('reset').addEventListener('click',()=>{const z=$('fZone').value;delete S.costs[z];fillCosts(z)});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const z=$('fZone').value;storeCosts(z);
+  const m=document.querySelector('input[name=mode]:checked');if(m)S.mode=m.value;
+  const changed=z!==S.zone;S.zone=z;saveS();
+  dlg.close?dlg.close():dlg.removeAttribute('open');
+  SEL=null;
+  if(changed){DATA=null;$('price').textContent='–';$('sub').textContent='Hämtar priser…';$('bars').innerHTML='';}
+  render();load();
+});
+
+// ---------- håll skärmen tänd (liggande läge) ----------
+let lock=null;
+$('wake').addEventListener('click',async()=>{
+  try{
+    if(lock){await lock.release();lock=null;$('wake').textContent='Håll skärmen tänd';return}
+    lock=await navigator.wakeLock.request('screen');$('wake').textContent='Skärmen hålls tänd';
+    lock.addEventListener('release',()=>{lock=null;$('wake').textContent='Håll skärmen tänd'});
+  }catch(e){$('wake').textContent='Stöds inte här'}
+});
+
+tick();render();load();
+}
+</script>
+</body>
+</html>
