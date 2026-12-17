@@ -74,8 +74,8 @@ header{display:flex;align-items:center;gap:8px;padding:6px 0 2px}
 <section class="chart">
   <div class="top">
     <select id="view" aria-label="Visa period">
-      <option value="next">Kommande timmar</option>
       <option value="today">Idag</option>
+      <option value="next">Kommande timmar</option>
       <option value="tomorrow">Imorgon</option>
       <option value="yday">Igår</option>
     </select>
@@ -237,7 +237,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem('elpris:set'))}catch(e){}
 if(!S||!S.zone)S={zone:'SE3',mode:'spotvat',costs:{}};
 if(!S.costs)S.costs={};
-if(!S.view)S.view='next';
+S.view='today'; // appen öppnar alltid på Idag
 function costs(){return Object.assign(defCosts(S.zone),S.costs[S.zone]||{})}
 function saveS(){try{localStorage.setItem('elpris:set',JSON.stringify(S))}catch(e){}}
 
