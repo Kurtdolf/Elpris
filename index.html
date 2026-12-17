@@ -259,11 +259,21 @@ function withEnds(pts,step){
 }
 function chain(z){
   const c=zone(z)[1];
-  if(c==='Sverige')return['se','ec'];
-  if(c==='Norge')return['no','ec'];
-  if(c==='Danmark')return['dk','ec'];
-  return['ec'];
+  if(c==='Sverige')return['local','se','ec'];
+  if(c==='Norge')return['local','no','ec'];
+  if(c==='Danmark')return['local','dk','ec'];
+  return['local','ec'];
 }
+// Priser som GitHub Actions hämtar varje timme (data/<zon>.json på samma webbplats)
+SRC.local={name:'',async get(z,d){
+  const j=await getJSON(`data/${encodeURIComponent(z)}.json?t=${Math.floor(Date.now()/300000)}`);
+  const pts=(j.pts||[]).map(a=>({t:a[0],e:a[1],p:a[2]}));
+  const now=Date.now(),L=land(z);
+  if(!pts.some(p=>p.t<=now&&now<p.e))throw new Error('Sparade priser är gamla');
+  const tom=pts.some(p=>ymd(p.t,L.tz)===d[1]);
+  pts.src=j.src;pts.complete=tom||hourNum(now,L.tz)<14;
+  return pts;
+}};
 
 let DATA=null, busy=false;
 async function load(force){
@@ -276,20 +286,26 @@ async function load(force){
   const fresh=cache&&cache.day===days[0]&&(now-cache.at<30*60000||(hasTomorrow(cache)&&now-cache.at<6*3600000));
   if(cache&&cache.day===days[0]){DATA=cache;render()}
   if(fresh&&!force){busy=false;return}
-  let lastErr;
+  let lastErr,spare=null;
   for(const s of chain(z)){
     try{
       const pts=await SRC[s].get(z,days,L.cur);
       if(!pts.length)throw new Error('Tomt svar');
-      DATA={zone:z,day:days[0],at:Date.now(),pts,src:SRC[s].name,conv:s==='ec'&&L.cur!=='EUR'};
+      if(s==='local'&&!pts.complete){spare=pts;continue}
+      DATA={zone:z,day:days[0],at:Date.now(),pts,src:pts.src||SRC[s].name,conv:s==='ec'&&L.cur!=='EUR'};
       try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
       $('err').style.display='none';
       busy=false; if(S.zone===z)render(); return;
     }catch(e){lastErr=e}
   }
+  if(spare){
+    DATA={zone:z,day:days[0],at:Date.now(),pts:spare,src:spare.src,conv:false};
+    try{localStorage.setItem(key,JSON.stringify(DATA))}catch(e){}
+    $('err').style.display='none';busy=false;if(S.zone===z)render();return;
+  }
   busy=false;
   if(!DATA||DATA.zone!==z){
-    $('errMsg').textContent=`Kunde inte hämta priser för ${z}. Kontrollera nätet och försök igen.`+(lastErr?` (${lastErr.message})`:'');
+    $('errMsg').textContent=`Kunde inte hämta priser för ${z} just nu. Försök igen om en stund.`+(lastErr?` (${lastErr.message})`:'');
     $('err').style.display='block';
     $('sub').textContent='Inga priser ännu';
   }
@@ -324,7 +340,11 @@ function render(){
   $('zoneName').textContent=z; $('zoneLand').textContent=Z[1]+(Z[2]?' · '+Z[2]:'');
   $('unit').textContent=unit;
   $('heroLbl').textContent={spot:'Spotpris nu',spotvat:'Spotpris nu, inkl. moms',total:'Totalpris nu'}[S.mode];
-  if(!DATA||DATA.zone!==z)return;
+  if(!DATA||DATA.zone!==z){
+    for(const id of ['bars','axis','pick','cheap','block','days','note'])$(id).innerHTML='';
+    $('price').textContent='–';$('price').style.color='';$('srcName').textContent='–';$('upd').textContent='–';
+    return;
+  }
   const H=hours(DATA.pts).map(h=>({t:h.t,v:price(h.p)}));
   const cur=DATA.pts.find(p=>p.t<=now&&now<p.e);
   const nowH=Math.floor(now/3600000)*3600000;

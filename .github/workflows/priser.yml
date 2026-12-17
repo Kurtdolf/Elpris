@@ -1,0 +1,38 @@
+name: Hämta elpriser
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # varje timme, 7 minuter över
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/fetch_prices.py"
+      - ".github/workflows/priser.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: priser
+  cancel-in-progress: false
+
+jobs:
+  hamta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hämta priser
+        run: python tools/fetch_prices.py
+      - name: Spara
+        run: |
+          git config user.name "elpris-bot"
+          git config user.email "elpris-bot@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Inga ändringar"; exit 0; fi
+          git commit -m "Uppdatera elpriser"
+          git pull --rebase -q origin main
+          git push
