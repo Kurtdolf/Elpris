@@ -156,8 +156,12 @@ dialog::backdrop{background:#000a}
 <dialog id="mapDlg">
   <div class="dlg">
     <div class="mhead"><h2>Välj elområde</h2><button class="ghost" id="mapClose">Stäng</button></div>
+    <div class="seg" id="curSeg" style="grid-template-columns:1fr 1fr;margin:0 4px 10px">
+      <label><input type="radio" name="mcur" value="local"><span>Lokal valuta</span></label>
+      <label><input type="radio" name="mcur" value="eur"><span>Euro (cent)</span></label>
+    </div>
     <div id="mapWrap"><svg id="map" viewBox="0 0 600 700" role="img" aria-label="Karta över elområden"></svg><div id="mapMsg">Laddar karta…</div></div>
-    <div class="mfoot">Tryck på ett land eller en etikett. Siffran är spotpriset nu i landets valuta, utan moms. Färgen jämför områdena med varandra.</div>
+    <div class="mfoot" id="mapFoot"></div>
   </div>
 </dialog>
 
@@ -529,16 +533,19 @@ async function mapPrices(){
     try{
       const j=await getJSON(`data/${encodeURIComponent(z[0])}.json?t=${Math.floor(now/300000)}`);
       const p=(j.pts||[]).find(a=>a[0]<=now&&now<a[1]);
-      if(p)res[z[0]]={v:p[2],eur:p[2]/(EUR_RATE[LAND[z[1]].cur]||1)};
+      if(p)res[z[0]]={v:p[2],eur:p[2]/(j.exr||EUR_RATE[LAND[z[1]].cur]||1)};
     }catch(e){}
   }));
+  const eurMode=S.mapCur==='eur';
+  $('mapFoot').textContent=`Tryck på ett land eller en etikett. Siffran är spotpriset nu ${eurMode?'i euro-cent':'i landets valuta (öre, øre eller cent)'} per kWh, utan moms. Färgen jämför områdena med varandra.`;
+  for(const r of document.querySelectorAll('input[name=mcur]'))r.checked=r.value===(eurMode?'eur':'local');
   const eurs=Object.values(res).map(r=>r.eur),tier=tierFn(eurs,.3);
   const fill={g:'#22c57a',y:'#f5a623',r:'#ff6b5c'};
   for(const el of document.querySelectorAll('#map .pin')){
     const z=el.dataset.z,r=res[z];
     el.classList.toggle('sel',z===S.zone);
     el.querySelector('rect').setAttribute('fill',r?fill[tier(r.eur)]:'#8a9099');
-    el.querySelector('text.p').textContent=r?fmtNum(r.v,land(z).u):'–';
+    el.querySelector('text.p').textContent=r?(eurMode?fmtNum(r.eur,'c'):fmtNum(r.v,land(z).u)):'–';
   }
   for(const el of document.querySelectorAll('#map path.on'))el.classList.toggle('cur',el.dataset.land===zone(S.zone)[1]);
 }
@@ -551,6 +558,7 @@ $('zoneBtn').addEventListener('click',async()=>{
   }catch(e){mapReady=null;$('mapMsg').style.display='flex';$('mapMsg').textContent='Kartan kunde inte laddas. Välj område under ⚙︎ i stället.'}
 });
 $('mapClose').addEventListener('click',()=>closeD(mapDlg));
+$('curSeg').addEventListener('change',e=>{S.mapCur=e.target.value;saveS();mapPrices()});
 mapDlg.addEventListener('click',e=>{if(e.target===mapDlg)closeD(mapDlg)});
 
 // ---------- inställningar ----------

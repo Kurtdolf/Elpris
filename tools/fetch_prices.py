@@ -54,6 +54,9 @@ def with_ends(pts, step_ms=0):
     return out
 
 
+EXR = {}  # lokal valuta per EUR, per zon
+
+
 def nordic(base, key, zone, days):
     pts = []
     for d in days:
@@ -61,6 +64,8 @@ def nordic(base, key, zone, days):
         try:
             for x in get(f"{base}/api/v1/prices/{y}/{m}-{dd}_{zone}.json", tries=1):
                 pts.append([iso(x["time_start"]), iso(x["time_end"]), round(x[key] * 100, 4)])
+                if x.get("EXR"):
+                    EXR[zone] = x["EXR"]
         except urllib.error.HTTPError as e:
             if d == days[1]:
                 raise
@@ -76,6 +81,9 @@ def src_dk(z, days):
     end = (dt.date.fromisoformat(days[-1]) + dt.timedelta(days=1)).isoformat()
     flt = urllib.request.quote(json.dumps({"PriceArea": [z]}))
     j = get(f"https://api.energidataservice.dk/dataset/DayAheadPrices?start={days[0]}&end={end}&filter={flt}&sort=TimeUTC%20asc&limit=500")
+    for r in j.get("records", []):
+        if r.get("DayAheadPriceEUR") and r.get("DayAheadPriceDKK") and abs(r["DayAheadPriceEUR"]) > 1:
+            EXR[z] = round(r["DayAheadPriceDKK"] / r["DayAheadPriceEUR"], 4)
     pts = [[iso(r["TimeUTC"] + ("" if r["TimeUTC"].endswith("Z") else "Z")), r["DayAheadPriceDKK"] / 10]
            for r in j.get("records", []) if r.get("DayAheadPriceDKK") is not None]
     return with_ends(pts)
@@ -139,7 +147,8 @@ def main():
             fails += 1
             print(f"  FEL: {e}")
             continue
-        doc = {"zone": z, "src": name, "cur": CUR[kind], "updated": int(time.time() * 1000), "pts": pts}
+        doc = {"zone": z, "src": name, "cur": CUR[kind], "updated": int(time.time() * 1000),
+               "exr": EXR.get(z, 1 if kind == "ec" else None), "pts": pts}
         with open(os.path.join(OUT, f"{z}.json"), "w") as f:
             json.dump(doc, f, separators=(",", ":"))
         print(f"  {len(pts)} priser")
